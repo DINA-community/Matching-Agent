@@ -3,10 +3,13 @@
 import math
 
 import queue
+import tomllib
+from pathlib import Path
 from typing import Any
 
 import pytest
 from dina.plugins.datasource.isduba.isduba import process_document
+from dina.plugins.preprocessing.default.default import DefaultPreprocessor
 
 from dina.cachedb.model import Asset, CsafProduct, Match, Product, ProductType
 from dina.matcher.main import match_pairs
@@ -17,8 +20,9 @@ def run_pairs(
     assets: list[Asset],
     weights: dict[str, float],
     threshold: float = 0.0,
+    matching_config: dict[str, Any] | None = None,
 ) -> list[Match]:
-    config = {"database": {"other_fields": weights}}
+    config = matching_config or {"database": {"other_fields": weights}}
     pairs = []
     for asset in assets:
         pairs.append((csaf, asset))
@@ -130,3 +134,74 @@ def test_missing_pih_fields_do_not_dilute_available_evidence() -> None:
     assert matches[0].asset_id == 22
     assert math.isclose(matches[0].score, 50.0)
     assert run_pairs(csaf, assets, weights, 51.0) == []
+
+
+@pytest.fixture(
+    params=[
+        (
+            "cpe",
+            "cpe:2.3:a:example:software:1.0:*:*:*:*:*:*:*",
+            "cpe:2.3:a:other:application:9.0:*:*:*:*:*:*:*",
+        ),
+        ("purl", "pkg:pypi/example@1.0", "pkg:npm/other@9.0"),
+    ],
+    ids=["cpe", "purl"],
+)
+def identifiers(request: pytest.FixtureRequest) -> tuple[str, str, str]:
+    return request.param
+
+
+@pytest.fixture
+def identifier_config(identifiers: tuple[str, str, str]) -> dict[str, Any]:
+    field, _, _ = identifiers
+    config = tomllib.loads(Path("assets/plugin_configs/default/matching_config.toml").read_text())
+    # Isolate identifiers
+    config["database"]["freetext_fields"] = {}
+    config["database"]["ordered_fields"] = {}
+    config["database"]["other_fields"] = {field: 1.0, "serial_numbers": 1.0}
+    return config
+
+
+async def test_csaf_cpe_or_purl_reaches_worker_scores(
+    identifiers: tuple[str, str, str], identifier_config: dict[str, Any]
+) -> None:
+    field, identifier, different_identifier = identifiers
+    csaf = csaf_product({field: identifier, "serial_numbers": ["SN-1"]})
+    assets = []
+    for asset_id, value in [(22, identifier), (23, different_identifier), (24, None)]:
+        product = Product(product_type=ProductType.Software, serial_numbers=["SN-2"])
+        setattr(product, field, value)
+        assets.append(Asset(id=asset_id, product=product))
+
+    await DefaultPreprocessor(config=identifier_config).preprocess([csaf, *assets])
+    weights = identifier_config["database"]["other_fields"]
+    matches = run_pairs(csaf, assets, weights, matching_config=identifier_config)
+
+    assert [match.asset_id for match in matches] == [22, 23, 24]
+    assert matches[0].score == pytest.approx(100.0)
+    assert matches[1].score < 100.0
+    assert matches[2].score == pytest.approx(0.0)
+    accepted = run_pairs(csaf, assets, weights, 100.0, identifier_config)
+    assert [match.asset_id for match in accepted] == [22]
+
+
+async def test_missing_cpe_or_purl_preserves_serial_number_match(
+    identifier_config: dict[str, Any],
+) -> None:
+    csaf = csaf_product({"serial_numbers": ["SN-1"]})
+    asset = Asset(
+        id=22,
+        product=Product(product_type=ProductType.Software, serial_numbers=["SN-1"]),
+    )
+
+    await DefaultPreprocessor(config=identifier_config).preprocess([csaf, asset])
+    matches = run_pairs(
+        csaf,
+        [asset],
+        identifier_config["database"]["other_fields"],
+        100.0,
+        identifier_config,
+    )
+
+    assert [match.asset_id for match in matches] == [22]
+    assert matches[0].score == pytest.approx(100.0)
