@@ -107,7 +107,7 @@ To reset the start date, run this command:
 
 .. code-block:: bash
 
-   s -c "
+   docker compose -f dev/docker-compose.yml exec -u postgres postgres-cachedb psql cachedb admin -c "
    UPDATE \"cacheDB\".synchronizer_metadata
    SET last_run = '1970-01-01 00:00:00'
    WHERE origin_uri LIKE '%isduba%';"
