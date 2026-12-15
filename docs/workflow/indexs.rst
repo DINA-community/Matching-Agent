@@ -16,6 +16,8 @@ Besides the tutorial, this section describes the intended workflow of the Matchi
    workflow-vul
    workflow-match-type
    workflow-filter
+   workflow-naming
+   workflow-updates
    
 This workflow also reflects the user feedback of
 

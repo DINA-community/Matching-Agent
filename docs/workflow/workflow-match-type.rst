@@ -7,8 +7,10 @@ The standard view is similar without the match counts http://netbox.localhost/dc
 
 The question is if it would be better to combine this to views.
 
-
-
+..todo::
+   - link zu den matches/FP by the number values in the table
+   - total matches rausnehmen
+   - Change resolved matches to FP matches
 
 
 Software
@@ -23,8 +25,11 @@ Software
    Overview of matches with software
 
 
+.. todo::
+   Need Testing, notes from here on...
+
 - Name should be linked also to http://netbox.localhost/plugins/d3c/software/<int>/ page
-- also add columns like 
+- also add columns like ?
 - delete count in header to safe space
 
 - Getting counts in one column with [#,#,#,#,#,]?

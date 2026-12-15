@@ -20,6 +20,7 @@ This view shows all vulnerabilities from all CSAF documents that have at least a
 - a CWE: 
 - .. todo:: Are there information available to display?
 - the corresponding :ref:`CSAF Documents<csafdocuments>`
+- NEW: Vul ID CVE und title should reflect the values of the document. otherwise empty
 
 The user can filter the vulnerabilities by using the :ref:`filter options<filter-vul-startpage>`.
 
@@ -28,7 +29,7 @@ Optimization
 
 - Are vul id CVE und title always equal?
 - Should be all vulnerabilities be displayed or only those with potential and confirmed matches? Here only a count of matches should be displayed in the table.
-- Standard view table: vulnerability id, title, cve, cwe, #potential matches, #confirmed matches, CSAF document title, CSAF document id
+- Standard view table: vulnerability id (not primary important-skip in default), title, cve, cwe, #potential matches, #confirmed matches, CSAF document title, CSAF document id
 - Besides the CSAF document title the id should be used also (see code block below)
 
 .. code-block:: json
@@ -65,3 +66,7 @@ Here, instead of a tab, the possible matches are displayed directly beside the C
 
 The user can click on a specific match to view more details about it.
 
+..todo::
+  **low priority feature**: Selecting a CVE, a page with all CSAF documents that have this cve should be be displayed.
+  Thie list should be orded by newest version of documents first
+  
