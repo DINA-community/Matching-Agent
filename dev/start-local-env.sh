@@ -192,15 +192,8 @@ get_env_value() {
 		error "Key '$key' not found in $ENV_FILE"
 		exit 1
 	fi
-	if [ -z "$value" ]; then
-      echo "ERROR: Key '$key' not found in $ENV_FILE" >&2
-      return 1
-    fi
     printf '%s\n' "$value"
-	# Load everything approach
-	#set -a            
-	#source $ENV_FILE
-	#set +a
+
 
 }
 
@@ -657,7 +650,8 @@ set_api_matcher() {
 	info "--[PoP] Create user for API matcher..."
 	sleep 2
 	local ADMIN_PASSWORD=$(get_env_value "API_MATCHER_PASSWORD")
-	out=$(uv run csaf_matcher_cli user create --username=admin --password="$ADMIN_PASSWORD" 2>&1)\
+	local ADMIN_USER=$(get_env_value "API_MATCHER_USER")
+	out=$(uv run csaf_matcher_cli user create --username="$ADMIN_USER" --password="$ADMIN_PASSWORD" 2>&1)\
   	|| { printf 'csaf_matcher_cli failed:\n%s\n' "$out" >&2; exit 1; }
 
 	
