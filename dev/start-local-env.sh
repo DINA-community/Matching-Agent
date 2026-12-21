@@ -320,7 +320,7 @@ prune_project_images() {
 	if [[ -f "$compose_file" ]]; then
 		info "--[EXE] Removing local images for $compose_file..."
 		command_output=$($COMPOSE_CMD -f "$compose_file" down --rmi local --remove-orphans 2>&1)
-		if echo "$command_output" | grep -iq "variable is not set"; then
+		if grep -qi "variable is not set" <<<"$command_output"; then
 			info "--[EXE] There is no project image"
 		else
 			$COMPOSE_CMD -f "$compose_file" down --rmi local --remove-orphans || true
@@ -343,8 +343,6 @@ EOF
 parse_arguments() {
 	local ACTION="up"        # Default action
 	local WITH_VOLUMES=false # Default value for volumes flag
-	local valid_actions=("up" "down" "recreate" "stop" "clean" "new")
-	local valid_flags=("u" "d" "r" "s" "c" "v" "n")
 
 	while [[ $# -gt 0 ]]; do
 		case "$1" in
@@ -384,28 +382,19 @@ USAGE
 				--stop) ACTION="stop" ;;
 				--up) ACTION="up" ;;
 				--volumes) WITH_VOLUMES=true ;;
-				*)
-					print_help "$1"
-					;;
+				*) print_help "$1";;
 				esac
 			fi
 			shift
 			;;
 		-*)
 			flags="${1:1}" # Remove leading '-'
-			if ((${#flags} > 2)); then
-				error "Too many options"
-				print_help "$flags"
-			else
 				for ((i = 0; i < ${#flags}; i++)); do
-					arg="${flags:i:1}"
-					# Despite =~, it is not matched as regex, because of double quotes
-					# TODO: Rewrite this
-					# shellcheck disable=SC2076
-					if [[ ! " ${valid_flags[*]} " =~ " ${arg} " ]]; then
-						error "Invalid flag '$arg'"
-						print_help "$arg"
+					if (($i > 1)) ; then
+						error "Too many options"
+						print_help "$flags"
 					fi
+					arg="${flags:i:1}"
 					case "$arg" in
 					c) ACTION="clean" ;;
 					d) ACTION="down" ;;
@@ -415,25 +404,16 @@ USAGE
 					s) ACTION="stop" ;;
 					u) ACTION="up" ;;
 					v) WITH_VOLUMES=true ;;
+					*) print_help "$arg";;
 					esac
 				done
-			fi
 			shift
 			;;
 		*)
 			print_help "$1"
-
 			;;
 		esac
 	done
-
-	# Validate action
-	# Despite =~, it is not matched as regex, because of double quotes
-	# TODO: Rewrite this
-	# shellcheck disable=SC2076
-	if [[ ! " ${valid_actions[*]} " =~ " ${ACTION} " ]]; then
-		print_help "$ACTION"
-	fi
 
 	echo "$ACTION|$WITH_VOLUMES"
 }
@@ -639,7 +619,7 @@ post_processing() {
 	while [ "$(date +%s)" -lt $end_time ]; do
 		# Fetch logs; ignore errors if service not ready yet
 		LOGS=$($COMPOSE_CMD -f "$COMPOSE_FILE" logs "$SERVICE" 2>/dev/null || true)
-		if echo "$LOGS" | grep -Eq "API Token (created|already exists):"; then
+		if grep -Eq "API Token (created|already exists):" <<<"$LOGS"; then
 			# Extract the last occurrence to be safe
 			token=$(echo "$LOGS" | grep -E "API Token (created|already exists):" | tail -n 1 | sed -E 's/.*API Token (created|already exists):\s*//')
 			break
@@ -667,7 +647,8 @@ set_api_matcher() {
 	info "--[PoP] Create user for API matcher..."
 	sleep 2
 	# shellcheck disable=SC2155  # get_env_value makes exit 1 on failure intentionally
-	local ADMIN_PASSWORD=$(get_env_value "API_MATCHER_PASSWORD")
+	local ADMIN_PASSWORD
+	ADMIN_PASSWORD=$(get_env_value "API_MATCHER_PASSWORD")
 	out=$(uv run csaf_matcher_cli user create --username=admin --password="$ADMIN_PASSWORD" 2>&1)\
   	|| { printf 'csaf_matcher_cli failed:\n%s\n' "$out" >&2; exit 1; }
 
@@ -684,7 +665,8 @@ cleanup() {
 		info "--[CLE] $token"
 		## set it in env
 		# shellcheck disable=SC2155  # works well without splitting
-		local LOCAL_SETTING_VAL=$(grep -E "^$LOCAL_SETTING=" "$ENV_FILE" | tail -n 1 | cut -d '=' -f 2-)
+		local LOCAL_SETTING_VAL
+		LOCAL_SETTING_VAL=$(grep -E "^$LOCAL_SETTING=" "$ENV_FILE" | tail -n 1 | cut -d '=' -f 2-)
 		if [ "$LOCAL_SETTING_VAL" == "true" ]; then
 			# Sets token always new in case it changes.
 			sed -i "s|^\(api_token = \).*|\1\"$token\"|" "$NETBOX_FILE"
@@ -692,7 +674,8 @@ cleanup() {
 		fi
 		# set JWT secret key
 		# shellcheck disable=SC2155  # works well without splitting
-		local JWT_KEY=$(grep -E "^$JWT=" "$ENV_FILE" | tail -n 1 | cut -d '=' -f 2-)
+		local JWT_KEY
+		JWT_KEY=$(grep -E "^$JWT=" "$ENV_FILE" | tail -n 1 | cut -d '=' -f 2-)
 		if [ "$JWT_KEY" == "false" ]; then
 			openssl rand -hex 32 | xargs -I{} printf "export JWT_SECRET_KEY={}\n" | tee -a .env dev/.env >/dev/null
 			sed -i "s|^\($JWT=\).*|\1true|" "$ENV_FILE"
