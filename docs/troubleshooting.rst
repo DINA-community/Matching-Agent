@@ -112,4 +112,4 @@ To reset the start date, run this command:
    SET last_run = '1970-01-01 00:00:00'
    WHERE origin_uri LIKE '%isduba%';"
 
-Adapt the ``WHERE`` clause the ISDUBA host does not include the string ``isduba``.
+Adapt the ``WHERE`` clause if the ISDUBA host does not contain the string ``isduba``.
