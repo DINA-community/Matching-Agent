@@ -77,7 +77,10 @@ need_dep() {
 		exit 1
 	fi
 	if [ "$KEY" == "false" ]; then
-		local SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" >/dev/null 2>&1 && pwd)"
+		local dirname SCRIPT_DIR
+		dirname=$(dirname -- "${BASH_SOURCE[0]}")
+		SCRIPT_DIR="$(cd -- "$dirname" >/dev/null 2>&1 && pwd)"
+		# shellcheck source=dev/scripts-install/install_depsetup.sh
 		source "${SCRIPT_DIR}/scripts-install/install_depsetup.sh"
 		advise
 		if check_response "Do you want to check for missing dependencies and install them? [Y/n] " "Y"; then
@@ -192,15 +195,8 @@ get_env_value() {
 		error "Key '$key' not found in $ENV_FILE"
 		exit 1
 	fi
-	if [ -z "$value" ]; then
-      echo "ERROR: Key '$key' not found in $ENV_FILE" >&2
-      return 1
-    fi
     printf '%s\n' "$value"
-	# Load everything approach
-	#set -a            
-	#source $ENV_FILE
-	#set +a
+
 
 }
 
@@ -285,7 +281,7 @@ remove_plugins_config() {
 	local clean_full="${1:-false}"
 	if [[ $clean_full == true && -f "$plugins_file" ]]; then
 		rm -f "$plugins_file"
-	elif [[ -f "$plugins_file" ]]; then	
+	elif [[ -f "$plugins_file" ]]; then
 		if check_response "Remove $plugins_file? [Y/n]" "Y"; then
 			info "--[EXE] Removing local plugins configuration: $plugins_file"
 			rm -f "$plugins_file"
@@ -301,6 +297,7 @@ ensure_local_configs() {
 	# Set sample files in case file is missing
 	# Note that the dev/.env is already set by function need_env
 	for pair in "${FILE_PAIRS[@]}"; do
+		# shellcheck disable=SC2086  # word splitting is intended, globbing is not relevant with the fixed paths
 		set -- $pair
 		local target_file="$2"
 		local example_file="$1"
@@ -316,7 +313,7 @@ prune_project_images() {
 	if [[ -f "$compose_file" ]]; then
 		info "--[EXE] Removing local images for $compose_file..."
 		command_output=$($COMPOSE_CMD -f "$compose_file" down --rmi local --remove-orphans 2>&1)
-		if echo "$command_output" | grep -iq "variable is not set"; then
+		if grep -qi "variable is not set" <<<"$command_output"; then
 			info "--[EXE] There is no project image"
 		else
 			$COMPOSE_CMD -f "$compose_file" down --rmi local --remove-orphans || true
@@ -339,8 +336,6 @@ EOF
 parse_arguments() {
 	local ACTION="up"        # Default action
 	local WITH_VOLUMES=false # Default value for volumes flag
-	local valid_actions=("up" "down" "recreate" "stop" "clean" "new")
-	local valid_flags=("u" "d" "r" "s" "c" "v" "n")
 
 	while [[ $# -gt 0 ]]; do
 		case "$1" in
@@ -365,6 +360,7 @@ Usage: $0 [Options]
     Receiving NetBox API token:
     docker compose -f dev/docker-compose.yml logs netbox-setup
 USAGE
+			show_warning
 			exit 1
 			;;
 		--*)
@@ -374,56 +370,44 @@ USAGE
 				case "$1" in
 				--clean) ACTION="clean" ;;
 				--down) ACTION="down" ;;
-				--new) ACTION="new" 
+				--new) ACTION="new"
 					   WITH_VOLUMES=true;;
 				--recreate) ACTION="recreate" ;;
 				--stop) ACTION="stop" ;;
 				--up) ACTION="up" ;;
 				--volumes) WITH_VOLUMES=true ;;
-				*)
-					print_help "$1"
-					;;
+				*) print_help "$1";;
 				esac
 			fi
 			shift
 			;;
 		-*)
 			flags="${1:1}" # Remove leading '-'
-			if ((${#flags} > 2)); then
-				error "Too many options"
-				print_help "$flags"
-			else
 				for ((i = 0; i < ${#flags}; i++)); do
-					arg="${flags:i:1}"
-					if [[ ! " ${valid_flags[*]} " =~ " ${arg} " ]]; then
-						error "Invalid flag '$arg'"
-						print_help "$arg"
+					if (($i > 1)) ; then
+						error "Too many options"
+						print_help "$flags"
 					fi
+					arg="${flags:i:1}"
 					case "$arg" in
 					c) ACTION="clean" ;;
 					d) ACTION="down" ;;
-					n) ACTION="new" 
+					n) ACTION="new"
 					   WITH_VOLUMES=true;;
 					r) ACTION="recreate" ;;
 					s) ACTION="stop" ;;
 					u) ACTION="up" ;;
 					v) WITH_VOLUMES=true ;;
+					*) print_help "$arg";;
 					esac
 				done
-			fi
 			shift
 			;;
 		*)
 			print_help "$1"
-
 			;;
 		esac
 	done
-
-	# Validate action
-	if [[ ! " ${valid_actions[*]} " =~ " ${ACTION} " ]]; then
-		print_help "$ACTION"
-	fi
 
 	echo "$ACTION|$WITH_VOLUMES"
 }
@@ -527,7 +511,7 @@ execute() {
 			info "-- [EXE] Recreating dev environment with volume reset (down -v; up)..."
 			$COMPOSE_CMD -f "$COMPOSE_FILE" down -v || true
 		else
-			info "-- [EXE] Starting dev environment (recreate containers)..."	
+			info "-- [EXE] Starting dev environment (recreate containers)..."
 		fi
 		$COMPOSE_CMD -f "$COMPOSE_FILE" up -d --build --force-recreate --remove-orphans
 		;;
@@ -629,17 +613,17 @@ post_processing() {
 	while [ "$(date +%s)" -lt $end_time ]; do
 		# Fetch logs; ignore errors if service not ready yet
 		LOGS=$($COMPOSE_CMD -f "$COMPOSE_FILE" logs "$SERVICE" 2>/dev/null || true)
-		if echo "$LOGS" | grep -Eq "API Token (created|already exists):"; then
+		if grep -Eq "API Token (created|already exists):" <<<"$LOGS"; then
 			# Extract the last occurrence to be safe
-			token=$(echo "$LOGS" | grep -E "API Token (created|already exists):" | tail -n 1 | sed -E 's/.*API Token (created|already exists):\s*//')
+			token=$(grep -E "API Token (created|already exists):" <<<"$LOGS" | tail -n 1 | sed -E 's/.*API Token (created|already exists):\s*//')
 			break
 		fi
 		sleep 2
 	done
 }
 
-# Configures providers in ISDuBA
-set_workshop() {
+# Configures providers in ISDuBA and load NetBox Assets
+set_demo() {
 	info "--[PoP] Configuring default CSAF providers in ISDuBA..."
 	sleep 2
 	if ! "$ISDUBA_SOURCES_SCRIPT"; then
@@ -656,11 +640,16 @@ set_workshop() {
 set_api_matcher() {
 	info "--[PoP] Create user for API matcher..."
 	sleep 2
-	local ADMIN_PASSWORD=$(get_env_value "API_MATCHER_PASSWORD")
-	out=$(uv run csaf_matcher_cli user create --username=admin --password="$ADMIN_PASSWORD" 2>&1)\
+	# get_env_value makes exit 1 on failure intentionally, so the masked
+	# return value of the command substitution does not matter here
+	local ADMIN_PASSWORD
+	ADMIN_PASSWORD=$(get_env_value "API_MATCHER_PASSWORD")
+	local ADMIN_USER
+	ADMIN_USER=$(get_env_value "API_MATCHER_USER")
+	out=$(uv run csaf_matcher_cli user create --username="$ADMIN_USER" --password="$ADMIN_PASSWORD" 2>&1)\
   	|| { printf 'csaf_matcher_cli failed:\n%s\n' "$out" >&2; exit 1; }
 
-	
+
 	if grep -qi 'already exists' <<<"$out"; then
 			info "--[POP] Overwrite password for csaf_matcher api with default"
 	fi
@@ -672,22 +661,25 @@ cleanup() {
 		info "--[CLE] NetBox API token detected:"
 		info "--[CLE] $token"
 		## set it in env
-		local LOCAL_SETTING_VAL=$(grep -E "^$LOCAL_SETTING=" "$ENV_FILE" | tail -n 1 | cut -d '=' -f 2-)
+		# shellcheck disable=SC2155  # works well without splitting
+		local LOCAL_SETTING_VAL
+		LOCAL_SETTING_VAL=$(grep -E "^$LOCAL_SETTING=" "$ENV_FILE" | tail -n 1 | cut -d '=' -f 2-)
 		if [ "$LOCAL_SETTING_VAL" == "true" ]; then
 			# Sets token always new in case it changes.
 			sed -i "s|^\(api_token = \).*|\1\"$token\"|" "$NETBOX_FILE"
-			info "--[CLE] NetBox API token set."
 		fi
 		# set JWT secret key
-		local JWT_KEY=$(grep -E "^$JWT=" "$ENV_FILE" | tail -n 1 | cut -d '=' -f 2-)
+		# shellcheck disable=SC2155  # works well without splitting
+		local JWT_KEY
+		JWT_KEY=$(grep -E "^$JWT=" "$ENV_FILE" | tail -n 1 | cut -d '=' -f 2-)
 		if [ "$JWT_KEY" == "false" ]; then
 			openssl rand -hex 32 | xargs -I{} printf "export JWT_SECRET_KEY={}\n" | tee -a .env dev/.env >/dev/null
 			sed -i "s|^\($JWT=\).*|\1true|" "$ENV_FILE"
 			info "--[CLE] JWT was created successfully"
 		fi
-		set_workshop
+		set_demo
 		# Start API
-		set_api_matcher	
+		set_api_matcher
 		local excess
 		if check_response "Do you want to start the apis right away? [Y/n]" "Y"; then
 			if check_response "Do you execute the APIs in separate windows each (Y) or all in this terminal (N) [Y/n]" "Y"; then
@@ -706,10 +698,34 @@ cleanup() {
 
 }
 
+show_warning() {
+	cat <<USAGE
+
+WARNING: This script will automatically install software (see list) and by
+by "usermod -aG docker "\$suser"— anyone who runs the setup gains persistent root-equivalent access!
+
+USAGE
+	printf '%-20s | %-9s | %-55s | %s\n' "SOFTWARE" "MODE" "APT (Debian/Ubuntu)" "PACMAN (Arch)"
+	printf '%-20s-+-%-9s-+-%-55s-+-%s\n' "$(printf '%.0s-' {1..20})" "$(printf '%.0s-' {1..9})" "$(printf '%.0s-' {1..55})" "$(printf '%.0s-' {1..20})"
+	printf '%-20s | %-9s | %-55s | %s\n' "curl" "auto" "curl" "curl"
+	printf '%-20s | %-9s | %-55s | %s\n' "git" "auto" "git" "git"
+	printf '%-20s | %-9s | %-55s | %s\n' "ca-certificates" "auto" "ca-certificates" "ca-certificates"
+	printf '%-20s | %-9s | %-55s | %s\n' "pipx" "auto" "pipx" "python-pipx"
+	printf '%-20s | %-9s | %-55s | %s\n' "uv" "auto" "- (pipx install uv)" "- (pipx install uv)"
+	printf '%-20s | %-9s | %-55s | %s\n' "docker" "auto" "docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin" "docker docker-buildx docker-compose"
+	printf '%-20s | %-9s | %-55s | %s\n' "jdk" "auto" "default-jre default-jdk" "jdk21-openjdk"
+	printf '%-20s | %-9s | %-55s | %s\n' "xdg-terminal-exec" "optional" "xdg-terminal-exec" "xdg-terminal-exec / AUR helper"
+	echo ""
+	echo "!!!USE THIS SCRIPT IN CONFINED ENVIRONMENT FOR TEST PURPOSES ONLY!!!" 
+	echo ""
+	sleep 2
+}>&2
+
 main() {
 	local parameter
 	parameter=$(parse_arguments "$@")
 	IFS='|' read -r ACTION WITH_VOLUMES <<<"$parameter"
+	show_warning
 	checks
 	execute
 	post_processing

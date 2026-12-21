@@ -15,6 +15,7 @@
 
 info_api() { echo "[API]  $*" >&2; }
 
+# shellcheck disable=SC2016  # variables should not be expanded here
 TERMINAL_PAYLOAD='
   printf "\033]0;%s\007" "$1"
   export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
@@ -35,12 +36,12 @@ TERMINAL_PAYLOAD='
     0) exit "$status" ;;
     2) if (( status == 0 )); then exit 0; fi; exec bash ;;
     *) exec bash ;;
-  fi
+  esac
 '
 
 # argv handed to every emulator: bash -c <payload> <arg0> <title> <cmd> <dir> <pid>
 build_payload() {
-  local keep="${API_KEEP_OPEN:-1}}"
+  local keep="${API_KEEP_OPEN:-1}"
   payload=(bash -c "$TERMINAL_PAYLOAD" bash "$title" "$cmd" "$workdir" "$pidfile" "$keep")
 }
 
@@ -88,8 +89,6 @@ open_terminal() {
       info_api "xdg-terminal-exec will be used. Starting API $title..."
       # GTK/libadwaita portal warnings go to the emulator's stderr
       xdg-terminal-exec -- "${payload[@]}" 2>/dev/null &
-      wait $! 2>/dev/null \
-        || info_api "xdg-terminal-exec failed - set \$TERMINAL to your emulator"
       wait_for_pidfile
       return
     fi

@@ -323,8 +323,6 @@ def get_url_and_token(url: str | None, token: str | None, config: Path) -> tuple
 
 
 def main() -> int:
-    if "NETBOX_WORKSHOP=true" in open(ENV_FILE).read():
-        sys.exit(0)
     arguments = parse_arguments()
     url, token = get_url_and_token(arguments.url, arguments.token, arguments.config)
     if not token:
@@ -343,9 +341,6 @@ def main() -> int:
         api.close()
 
     info("--[DOC] Tutorial fixture loaded.")
-    p = Path(ENV_FILE)
-    raw = p.read_text(encoding="utf-8", newline="")      # keep CRLF as-is
-    p.write_text(raw.replace("NETBOX_WORKSHOP=false", "NETBOX_WORKSHOP=true", 1), encoding="utf-8", newline="")
     return 0
 
 
