@@ -78,3 +78,38 @@ In the local development environment, the docker compose setup adds internal ali
 In other setups make sure the ISDuBA document URLs and ``keycloak_url`` are reachable from within the NetBox worker container.
 
 All errors of the background job are printed to the ``netbox-worker`` docker container log.
+
+Update Submodules
+------------------
+
+git submodules --update --remote
+git submodules status
+
+.. code-block:: bash
+
+   $git submodules --update --remote
+   $git submodules status
+   +e4b0c6ab7afaaf5153e4b48aab61f52c6c60d909 dev/isduba (v.0.17.0-114-ge4b0c6ab)
+   43db6086490e3914816f33ecccd318416a34bfb6 dev/netbox (5.1.2)
+   +4ebde51fdb3f839330b0b8ec1f60e3b69d05052d dev/plugins/csaf (v1.0-rc1-103-g4ebde51)
+   e3c278baef2d9cd6045057f1bb8293d0e6d1970e dev/plugins/d3c (v1.0-rc1-114-ge3c278b)
+
+The + sign indicate a update in the submodule. In order to apply on the
+repository use `git add dev/isduba` for instance, since a new version is
+available.
+
+CSAF documents are not imported
+-------------------------------
+
+The CSAF document import `currently ignores <https://github.com/DINA-community/Matching-Agent/issues/117>`__ all CSAF documents that were released before the last run.
+
+To reset the start date, run this command:
+
+.. code-block:: bash
+
+   docker compose -f dev/docker-compose.yml exec -u postgres postgres-cachedb psql cachedb admin -c "
+   UPDATE \"cacheDB\".synchronizer_metadata
+   SET last_run = '1970-01-01 00:00:00'
+   WHERE origin_uri LIKE '%isduba%';"
+
+Adapt the ``WHERE`` clause if the ISDUBA host does not contain the string ``isduba``.

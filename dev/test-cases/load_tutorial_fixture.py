@@ -1,3 +1,9 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.13"
+# dependencies = ["httpx", "python-dotenv"]
+# ///
+
 """Create or update tutorial data through NetBox's REST API.
 
 Run with:
@@ -22,9 +28,13 @@ from typing import Any
 import httpx
 
 Record = dict[str, Any]
+REPO_ROOT = Path(__file__).resolve().parent.parent
+ENV_FILE =  Path(__file__).parents[1] / ".env"
 FIXTURE = Path(__file__).with_name("tutorial-1.fixture.json")
 NETBOX_CONFIG = Path(__file__).parents[2] / "assets/plugin_configs/data_source/asset/netbox-local.toml"
 
+def info(*args):
+    print("[INFO] ", *args, file=sys.stderr)
 
 class ImportFailure(RuntimeError):
     """Raised when the fixture cannot be loaded."""
@@ -330,7 +340,7 @@ def main() -> int:
     finally:
         api.close()
 
-    print("Tutorial fixture loaded.")
+    info("--[DOC] Tutorial fixture loaded.")
     return 0
 
 

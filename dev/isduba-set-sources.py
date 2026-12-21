@@ -246,7 +246,7 @@ def main() -> int:
             create_sources(client, isduba_api, config)
         import_documents(client, isduba_api, config)
 
-    info("--ISDuBA provider setup finished")
+    info("--[DOC] ISDuBA provider setup finished")
     return 0
 
 
