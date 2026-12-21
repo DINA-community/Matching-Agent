@@ -313,7 +313,7 @@ prune_project_images() {
 	if [[ -f "$compose_file" ]]; then
 		info "--[EXE] Removing local images for $compose_file..."
 		command_output=$($COMPOSE_CMD -f "$compose_file" down --rmi local --remove-orphans 2>&1)
-		if echo "$command_output" | grep -iq "variable is not set"; then
+		if grep -iq "variable is not set" <<<"$command_output"; then
 			info "--[EXE] There is no project image"
 		else
 			$COMPOSE_CMD -f "$compose_file" down --rmi local --remove-orphans || true
@@ -633,9 +633,9 @@ post_processing() {
 	while [ "$(date +%s)" -lt $end_time ]; do
 		# Fetch logs; ignore errors if service not ready yet
 		LOGS=$($COMPOSE_CMD -f "$COMPOSE_FILE" logs "$SERVICE" 2>/dev/null || true)
-		if echo "$LOGS" | grep -Eq "API Token (created|already exists):"; then
+		if grep -Eq "API Token (created|already exists):" <<<"$LOGS"; then
 			# Extract the last occurrence to be safe
-			token=$(echo "$LOGS" | grep -E "API Token (created|already exists):" | tail -n 1 | sed -E 's/.*API Token (created|already exists):\s*//')
+			token=$(grep -E "API Token (created|already exists):" <<<"$LOGS" | tail -n 1 | sed -E 's/.*API Token (created|already exists):\s*//')
 			break
 		fi
 		sleep 2
@@ -660,8 +660,11 @@ set_demo() {
 set_api_matcher() {
 	info "--[PoP] Create user for API matcher..."
 	sleep 2
-	# shellcheck disable=SC2155  # get_env_value makes exit 1 on failure intentionally
+	# get_env_value makes exit 1 on failure intentionally, so the masked
+	# return value of the command substitution does not matter here
+	# shellcheck disable=SC2155
 	local ADMIN_PASSWORD=$(get_env_value "API_MATCHER_PASSWORD")
+	# shellcheck disable=SC2155
 	local ADMIN_USER=$(get_env_value "API_MATCHER_USER")
 	out=$(uv run csaf_matcher_cli user create --username="$ADMIN_USER" --password="$ADMIN_PASSWORD" 2>&1)\
   	|| { printf 'csaf_matcher_cli failed:\n%s\n' "$out" >&2; exit 1; }
