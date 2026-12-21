@@ -341,6 +341,7 @@ def main() -> int:
         api.close()
 
     info("--[DOC] Tutorial fixture loaded.")
+    return 0
 
 
 if __name__ == "__main__":
