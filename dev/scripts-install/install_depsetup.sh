@@ -75,6 +75,10 @@ aur_install() {
 	return 1
 }
 
+# Install git, curl, certificate-keyring and pipx
+dep "Installing the Basics.."
+pkg_update
+pkg_install "${basic_packages[@]}"
 
 # Check for uv
 dep "Checking for uv..."
@@ -107,11 +111,6 @@ else
   echo "--[DOCKER] added user $suser to docker group; re-login (or: newgrp docker) required"
   exit 1
 fi
-
-# Install git, curl, certificate-keyring and pipx
-dep "Installing the Basics.."
-pkg_update
-pkg_install "${basic_packages[@]}"
 
 # Create keyrings directory (apt only)
 if [[ "$package_manager" == "apt" ]]; then

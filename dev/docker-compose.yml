@@ -10,7 +10,6 @@ services:
       - "2345:5432"
     volumes:
       - cachedb_postgres:/var/lib/postgresql
-      - ./scripts-install:/docker-entrypoint-initdb.d:z,ro
     restart: unless-stopped
     shm_size: 1G
 
