@@ -195,15 +195,8 @@ get_env_value() {
 		error "Key '$key' not found in $ENV_FILE"
 		exit 1
 	fi
-	if [ -z "$value" ]; then
-      echo "ERROR: Key '$key' not found in $ENV_FILE" >&2
-      return 1
-    fi
     printf '%s\n' "$value"
-	# Load everything approach
-	#set -a
-	#source $ENV_FILE
-	#set +a
+
 
 }
 
@@ -369,6 +362,7 @@ Usage: $0 [Options]
     Receiving NetBox API token:
     docker compose -f dev/docker-compose.yml logs netbox-setup
 USAGE
+			show_warning
 			exit 1
 			;;
 		--*)
@@ -648,8 +642,8 @@ post_processing() {
 	done
 }
 
-# Configures providers in ISDuBA
-set_workshop() {
+# Configures providers in ISDuBA and load NetBox Assets
+set_demo() {
 	info "--[PoP] Configuring default CSAF providers in ISDuBA..."
 	sleep 2
 	if ! "$ISDUBA_SOURCES_SCRIPT"; then
@@ -668,7 +662,8 @@ set_api_matcher() {
 	sleep 2
 	# shellcheck disable=SC2155  # get_env_value makes exit 1 on failure intentionally
 	local ADMIN_PASSWORD=$(get_env_value "API_MATCHER_PASSWORD")
-	out=$(uv run csaf_matcher_cli user create --username=admin --password="$ADMIN_PASSWORD" 2>&1)\
+	local ADMIN_USER=$(get_env_value "API_MATCHER_USER")
+	out=$(uv run csaf_matcher_cli user create --username="$ADMIN_USER" --password="$ADMIN_PASSWORD" 2>&1)\
   	|| { printf 'csaf_matcher_cli failed:\n%s\n' "$out" >&2; exit 1; }
 
 
@@ -688,7 +683,6 @@ cleanup() {
 		if [ "$LOCAL_SETTING_VAL" == "true" ]; then
 			# Sets token always new in case it changes.
 			sed -i "s|^\(api_token = \).*|\1\"$token\"|" "$NETBOX_FILE"
-			info "--[CLE] NetBox API token set."
 		fi
 		# set JWT secret key
 		# shellcheck disable=SC2155  # works well without splitting
@@ -698,7 +692,7 @@ cleanup() {
 			sed -i "s|^\($JWT=\).*|\1true|" "$ENV_FILE"
 			info "--[CLE] JWT was created successfully"
 		fi
-		set_workshop
+		set_demo
 		# Start API
 		set_api_matcher
 		local excess
@@ -719,10 +713,34 @@ cleanup() {
 
 }
 
+show_warning() {
+	cat <<USAGE
+
+WARNING: This script will automatically install software (see list) and by
+by "usermod -aG docker "\$suser"— anyone who runs the setup gains persistent root-equivalent access!
+
+USAGE
+	printf '%-20s | %-9s | %-55s | %s\n' "SOFTWARE" "MODE" "APT (Debian/Ubuntu)" "PACMAN (Arch)"
+	printf '%-20s-+-%-9s-+-%-55s-+-%s\n' "$(printf '%.0s-' {1..20})" "$(printf '%.0s-' {1..9})" "$(printf '%.0s-' {1..55})" "$(printf '%.0s-' {1..20})"
+	printf '%-20s | %-9s | %-55s | %s\n' "curl" "auto" "curl" "curl"
+	printf '%-20s | %-9s | %-55s | %s\n' "git" "auto" "git" "git"
+	printf '%-20s | %-9s | %-55s | %s\n' "ca-certificates" "auto" "ca-certificates" "ca-certificates"
+	printf '%-20s | %-9s | %-55s | %s\n' "pipx" "auto" "pipx" "python-pipx"
+	printf '%-20s | %-9s | %-55s | %s\n' "uv" "auto" "- (pipx install uv)" "- (pipx install uv)"
+	printf '%-20s | %-9s | %-55s | %s\n' "docker" "auto" "docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin" "docker docker-buildx docker-compose"
+	printf '%-20s | %-9s | %-55s | %s\n' "jdk" "auto" "default-jre default-jdk" "jdk21-openjdk"
+	printf '%-20s | %-9s | %-55s | %s\n' "xdg-terminal-exec" "optional" "xdg-terminal-exec" "xdg-terminal-exec / AUR helper"
+	echo ""
+	echo "!!!USE THIS SCRIPT IN CONFINED ENVIRONMENT FOR TEST PURPOSES ONLY!!!" 
+	echo ""
+	sleep 2
+}>&2
+
 main() {
 	local parameter
 	parameter=$(parse_arguments "$@")
 	IFS='|' read -r ACTION WITH_VOLUMES <<<"$parameter"
+	show_warning
 	checks
 	execute
 	post_processing
