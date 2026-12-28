@@ -82,13 +82,13 @@ All errors of the background job are printed to the ``netbox-worker`` docker con
 Update Submodules
 ------------------
 
-git submodules --update --remote
-git submodules status
+git submodule update --remote
+git submodule status
 
 .. code-block:: bash
 
-   $git submodules --update --remote
-   $git submodules status
+   $git submodule update --remote
+   $git submodule status
    +e4b0c6ab7afaaf5153e4b48aab61f52c6c60d909 dev/isduba (v.0.17.0-114-ge4b0c6ab)
    43db6086490e3914816f33ecccd318416a34bfb6 dev/netbox (5.1.2)
    +4ebde51fdb3f839330b0b8ec1f60e3b69d05052d dev/plugins/csaf (v1.0-rc1-103-g4ebde51)

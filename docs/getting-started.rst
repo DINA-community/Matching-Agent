@@ -8,14 +8,18 @@ its components. It assumes you will use uv for Python dependency management, as 
 
 Prerequisites
 -------------
-- uv (https://docs.astral.sh/uv/)
-- Docker and Docker Compose (optional, for local services like NetBox/ISDuBA and PostgreSQL)
-- Java Runtime Environment (JRE/JDK) required only when building/using the ISDuBA plugin (recommended: OpenJDK 17+)
+- uv 0.9 or newer (https://docs.astral.sh/uv/)
+- git
+- Docker 28.5 or newer and Docker Compose 2.40 or newer (optional, for local services like
+  NetBox/ISDuBA and PostgreSQL)
+- Java Runtime Environment (JRE/JDK) required only when building/using the ISDuBA plugin
+  (recommended: OpenJDK 17+). Ensure ``java`` is on your ``PATH`` (or set ``JAVA_HOME`` accordingly).
+
+In case of the fully local scripted setup this requirements are installed automatically.
 
 Project Structure
 --------------------
 This section provides an overview of the project’s directory and package structure to help new users quickly find the right entry points.
-
 
 - ``assets/``: Configuration files for plugins and the matching logic
 - ``dev/``: Docker Compose setup for development purposes comprising a Postgres, ISDUBA, and NetBox instance
@@ -58,18 +62,27 @@ This section provides an overview of the project’s directory and package struc
 Quick start
 -----------
 
+Scripted
+^^^^^^^^
+
 If you want to get started as quickly as possible, run the install script. It will install requirements,
-set up the tutorial data for assets and csaf documents:
+set up the tutorial data for assets and csaf documents.
+Be aware that this give the user root access and therefore should only use in a dedicated environment:
 
 .. code-block:: bash
 
    bash dev/start-local-env.sh
 
+To configure the environment variables, modify the values as needed in the ``.env.example`` file.
+
+Manually
+^^^^^^^^
+
 If you want to get familiar with the project, follow these steps to set up a local development environment:
 
 1) Clone the repository:
 
-   .. code-block:: bash
+.. code-block:: bash
 
       git clone --recurse-submodules https://github.com/DINA-community/Matching-Agent.git
 
@@ -79,33 +92,35 @@ If you want to get familiar with the project, follow these steps to set up a loc
       If you already have an existing clone, fetch newly added submodules (e.g. the
       NetBox plugin sources under ``dev/plugins/``) with:
 
-      .. code-block:: bash
+.. code-block:: bash
 
          git submodule update --init --recursive
 
 2) Create the Python environment and install dependencies
     - Base package only:
 
-    .. code-block:: bash
+  .. code-block:: bash
 
-        uv sync
+      uv sync
 
-    - With all plugin extras in ``plugins/``:
+  - With all plugin extras in ``plugins/``:
 
-    .. code-block:: bash
+  .. code-block:: bash
 
-        uv sync --all-extras
+      uv sync --all-extras
 
-    - With selected extras (repeat --extra for multiple):
+  - With selected extras (repeat --extra for multiple):
 
-    .. code-block:: bash
+  .. code-block:: bash
 
-        uv sync --extra netbox_fetcher --extra isduba_fetcher --extra preprocessor-identity
+      uv sync --extra netbox_fetcher --extra isduba_fetcher --extra preprocessor-identity
 
-    .. note::
-       The ISDuBA CSAF source (``isduba_fetcher``) requires a Java runtime at build time. Ensure ``java`` is available on
-       your system ``PATH`` (or set ``JAVA_HOME``) before running the above command. Without Java, installation of the
-       ISDuBA plugin will fail.
+  .. note::
+      The ISDuBA CSAF source (``isduba_fetcher``) requires a Java runtime at build time. Ensure ``java`` is available on
+      your system ``PATH`` (or set ``JAVA_HOME``) before running the above command. Without Java, installation of the
+      ISDuBA plugin will fail.
+
+.. _configure_plugins:
 
 3) Configure plugins
 
@@ -115,22 +130,25 @@ If you want to get familiar with the project, follow these steps to set up a loc
       Datasource plugins are expected to fetch valid source data. For CSAF sources, this means the
       fetched CSAF documents must already be valid at the upstream source system.
 
+   .. note::
+      The configuration file can be named any way you like, but it must be a TOML file.
+
    - NetBox fetcher (asset source):
 
-     - Copy: ``assets/plugin_configs/data_source/asset/sample/netbox.toml``
-       to a new file in ``assets/plugin_configs/data_source/asset/`` (e.g. ``netbox-local.toml``)
-     - Set ``url`` (e.g. http://netbox.localhost/) and ``api_token`` (see token from setup logs)
+   - Copy: ``assets/plugin_configs/data_source/asset/sample/netbox.toml``
+     to a new file in ``assets/plugin_configs/data_source/asset/`` (e.g. ``netbox-local.toml``)
+   - Set ``url`` (e.g. http://netbox.localhost/) and ``api_token`` (see token from setup logs)
 
    - ISDuBA fetcher (CSAF source):
 
-     - Copy: ``assets/plugin_configs/data_source/csaf/sample/isduba.toml``
-       to a new file in ``assets/plugin_configs/data_source/csaf/`` (e.g. ``isduba-local.toml``)
-     - Set ``url`` (e.g. http://isduba.localhost/), ``username``/``password`` (default user/user), and
-       ``keycloak_url`` (e.g. http://keycloak.localhost/)
+   - Copy: ``assets/plugin_configs/data_source/csaf/sample/isduba.toml``
+     to a new file in ``assets/plugin_configs/data_source/csaf/`` (e.g. ``isduba-local.toml``)
+   - Set ``url`` (e.g. http://isduba.localhost/), ``username``/``password`` (default user/user), and
+     ``keycloak_url`` (e.g. http://keycloak.localhost/)
 
-4) Start local supporting services
+4) Start local supporting services and set source data
 
-    run Docker Compose directly
+    run docker compose
 
     .. code-block:: bash
 
@@ -145,40 +163,24 @@ If you want to get familiar with the project, follow these steps to set up a loc
     - NetBox UI: http://netbox.localhost/ (default: admin/admin)
     - NetBox Keycloak instance: http://keycloak.localhost/
     - ISDuBA UI: http://isduba.localhost/ (default: user/user)
-    - The NetBox API token is printed by the ``netbox-setup`` container logs. The script will attempt to
-      print it automatically; if needed, you can retrieve it manually:
+    - The NetBox API token is printed by the ``netbox-setup`` container logs. It can retrieve manually:
       .. code-block:: bash
 
         docker compose -f dev/docker-compose.yml logs netbox-setup
+      
+      Set the retrieved value in ``assets/plugin_configs/data_source/asset/netbox-local.toml`` for the
+      parameter ``api_token``.
 
-   .. note::
-      The NetBox plugins ``csaf`` and ``d3c`` are included as git submodules at ``dev/plugins/csaf`` and ``dev/plugins/d3c``.
-      The directories are bind-mounted into the containers ``netbox`` and ``netbox-worker`` and installed in editable mode.
-      After making changes to the backend code of netbox modules, either restart the affected containers:
+    Before starting the synchronizers, make sure to create some assets and CSAF documents in the NetBox and ISDuBA instances.
+    Here, the project includes a small set of sample data for testing and development purposes. You can load it into the local database with:
 
-      .. code-block:: bash
+    .. code-block:: bash
 
-         docker compose -f dev/docker-compose.yml restart netbox netbox-worker
+        # Install CSAF documents from ./dev/test-cases/csaf_files
+        uv run python3 ./dev/isduba-set-sources.py 
+        uv run python3 ./dev/test-cases/load-test-data.py
 
-      Or, for faster feedback, you can reload only the NetBox application:
-
-      .. code-block:: bash
-
-         ./dev/netbox-reload-plugins.sh
-
-      However, this only covers the ``netbox`` service itself, not ``netbox-worker``.
-
-      Changes to frontend code (HTML, JS, CSSS) don't need a restart and only a reload in the browser.
-
-   .. note::
-      The CSAF documents in ``./dev/test-cases/csaf_files`` can be uploaded in ISDuBA upon startup, 
-      ensuring there is CSAF data available without manual setup. It can be run by:
-
-      .. code-block:: bash
-
-        uv run python3 ./dev/isduba-set-sources.py
-
-      Additionally, some CSAF providers can be automatically configured too:
+    Alternatively, some CSAF providers can be automatically configured:
 
       .. code-block:: bash
 
@@ -186,40 +188,63 @@ If you want to get familiar with the project, follow these steps to set up a loc
 
       The default providers are small vendor providers to keep the data modest in size.
 
-      The sources are defined in ``dev/configuration/isduba-sources.json``, which is created from the template ``dev/configuration/isduba-sources.example.json`` on first run.
+      The sources are defined in ``dev/configuration/isduba-sources.json``, which is created from the
+      template ``dev/configuration/isduba-sources.example.json`` on first run.
 
-5) set the default password for the matcher API user (admin/admin) in the local environment for API access:
+5) Set the default password for the matcher API user (admin/admin) in the local environment for API access:
 
    .. code-block:: bash
 
       uv run csaf_matcher_cli user create -u admin
 
-6) Load default data (optional)
+   .. note::
+      For interactive use, do not pass passwords via ``-p/--password``. The CLI will securely prompt
+      for the password. Reserve ``-p`` only for non-interactive environments (e.g., CI) and source
+      secrets from a secure provider.
 
-   The project includes a small set of sample data for testing and development purposes. You can load it into the local database with:
+6) Changing submodules (optional)
 
-   .. code-block:: bash
+    The NetBox plugins ``csaf`` and ``d3c`` are included as git submodules at ``dev/plugins/csaf`` and ``dev/plugins/d3c``.
+    The directories are bind-mounted into the containers ``netbox`` and ``netbox-worker`` and installed in editable mode.
+    After making changes to the backend code of netbox modules, either restart the affected containers:
 
-      uv run python3 ./dev/isduba-set-sources.py
-      uv run python3 ./dev/test-cases/load-test-data.py
+    .. code-block:: bash
+
+        docker compose -f dev/docker-compose.yml restart netbox netbox-worker
+
+    Or, for faster feedback, you can reload only the NetBox application:
+
+    .. code-block:: bash
+
+        ./dev/netbox-reload-plugins.sh
+
+    However, this only covers the ``netbox`` service itself, not ``netbox-worker``.
+
+    Changes to frontend code (HTML, JS, CSSS) don't need a restart and only a reload in the browser.
+
+NetBox CSAF Plugin configuration
+--------------------------------
+
+The NetBox CSAF plugin needs to authenticate with the Matcher API.
+Follow the instructions in the
+`Netbox CSAF Plugin README <https://github.com/DINA-community/CSAF-Netbox-Plugin>`_.
+
+When using the local setup, the plugin config is located at ``dev/configuration/plugins.py``.
 
 .. _running-services:
 
 Running the services
 --------------------
-This project provides three long-running components. Each reads its TOML config from ``assets/`` and
+This project provides three long-running components. Each reads its TOML config from ``assets/config.toml`` and
 serves a small HTTP API for status and interaction.
 
 - Asset Synchronizer (assetsync)
-  - Config: ``assets/assetsync.toml``
   - Default API: http://localhost:8992
 
 - CSAF Synchronizer (csafsync)
-  - Config: ``assets/csafsync.toml``
   - Default API: http://localhost:8991
 
 - Matcher
-  - Config: ``assets/matcher.toml``
   - Default API: http://localhost:8998
 
 Run them with uv (using console scripts defined in pyproject):
@@ -277,7 +302,6 @@ The Matching Agent project contains tests in several locations:
 - ``plugins/asset_source/<plugin>/tests/`` — tests for asset-source plugins
 - ``plugins/preprocessing/<plugin>/tests/`` — tests for preprocessing plugins
 
-
 Running all tests
 ^^^^^^^^^^^^^^^^^
 
@@ -310,7 +334,6 @@ Plugin-specific tests
 Plugin tests are included automatically when the corresponding plugin is installed
 (e.g. via ``uv sync --extra <plugin>``).
 If a plugin is not installed, its tests will be skipped.
-
 
 Integration tests
 ^^^^^^^^^^^^^^^^^
@@ -353,3 +376,15 @@ For more information:
 
 - pytest documentation: https://docs.pytest.org/
 - pytest-cov documentation: https://pytest-cov.readthedocs.io/
+
+Production setup
+----------------
+
+For production use, the repository ships a simple production-ready Docker setup that runs the three
+services (assetsync, csafsync, matcher) with a shared PostgreSQL database and exposes all APIs over
+HTTPS via an NGINX reverse proxy.
+
+For instructions, see the
+`production setup guide <https://dina-community.github.io/Matching-Agent/production-setup.html>`_.
+For professional deployments, use the SSL/TLS guidance in the production docs (trusted certificates,
+reverse proxy hardening, and NGINX example configuration).
