@@ -12,7 +12,6 @@ user sessions against the CacheDB to ensure active user status.
 import os
 from datetime import datetime, timedelta, timezone
 from typing import Annotated
-
 import jwt
 from dotenv import load_dotenv, find_dotenv
 from fastapi import HTTPException, status
@@ -20,7 +19,6 @@ from fastapi.params import Depends
 from fastapi.security import OAuth2PasswordBearer
 from jwt import InvalidTokenError
 from pydantic import BaseModel, ValidationError
-
 from dina.cachedb.database import CacheDB
 
 load_dotenv(find_dotenv(usecwd=True))
@@ -28,7 +26,7 @@ load_dotenv(find_dotenv(usecwd=True))
 SECRET_KEY = os.getenv("JWT_SECRET_KEY")
 if SECRET_KEY is None:
     exit(
-        "JWT_SECRET_KEY not set. Please set the envrionment variable to a securely generated random value.\n"
+        "JWT_SECRET_KEY not set. Please set the environment variable to a securely generated random value.\n"
         'Use for example `echo "export JWT_SECRET_KEY=$(openssl rand -hex 32)" >> .env` to generate a random key.\n'
         "The key is added to a local .env file which is loaded by the executable."
     )
@@ -39,7 +37,7 @@ class Token(BaseModel):
     """
     OAuth2 token response model.
 
-    Attributes:
+    Args:
         access_token: The JWT access token string
         token_type: The type of token, typically "bearer"
     """
@@ -52,7 +50,7 @@ class SessionData(BaseModel):
     """
     User session information extracted from JWT tokens.
 
-    Attributes:
+    Args:
         username: The authenticated user's username
     """
 
@@ -95,12 +93,13 @@ class AccessChecker:
 
     Raises:
         HTTPException: Returns 401 UNAUTHORIZED if token is invalid, expired,
-                      or user is not active
+                       or user is not active
 
     Usage:
         access_checker = AccessChecker(db)
 
         @app.get("/protected")
+
         async def protected_route(session: SessionData = Depends(access_checker)):
             return {"user": session.username}
     """

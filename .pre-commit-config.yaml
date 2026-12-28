@@ -11,3 +11,9 @@ repos:
     - id: ruff-format
       exclude: plugins/asset_source/netbox/src/dina/plugins/datasource/netbox/api_client
       args: [--respect-gitignore]
+- repo: https://github.com/koalaman/shellcheck-precommit
+  rev: v0.10.0
+  hooks:
+    - id: shellcheck
+      exclude: plugins/|dev/isduba|dev/netbox
+      args: [--severity=warning]
