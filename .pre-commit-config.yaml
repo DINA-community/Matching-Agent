@@ -16,4 +16,17 @@ repos:
   hooks:
     - id: shellcheck
       exclude: plugins/|dev/isduba|dev/netbox
-      args: [--severity=warning]
+      args: 
+        - --severity=info
+        - --exclude=SC1091
+  # Lint reStructuredText files (docs/ and any .rst in the repo)
+- repo: https://github.com/rstcheck/rstcheck
+  rev: v6.3.1
+  hooks:
+    - id: rstcheck
+      additional_dependencies: [sphinx]
+      args: 
+        - --report-level=info
+        - --ignore-directives=autosummary
+        - --ignore-languages=bash
+        - --ignore-messages=["Link is formatted in Markdown style"]

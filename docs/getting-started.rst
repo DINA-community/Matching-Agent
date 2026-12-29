@@ -3,8 +3,10 @@ Developer Installation and Getting Started
 
 .. include:: _includes/section-toc.rstinc
 
-This guide helps you set up a local development environment for the Matching Agent project and run
-its components. It assumes you will use uv for Python dependency management, as used in this repo.
+The following steps are intended for setting up a local development environment on Ubuntu.
+It assumes you will use uv for Python dependency management, as used in this repo.
+For other distributions or operating systems, you may need to adjust
+the instructions accordingly.
 
 Prerequisites
 -------------
@@ -15,7 +17,7 @@ Prerequisites
 - Java Runtime Environment (JRE/JDK) required only when building/using the ISDuBA plugin
   (recommended: OpenJDK 17+). Ensure ``java`` is on your ``PATH`` (or set ``JAVA_HOME`` accordingly).
 
-In case of the fully local scripted setup this requirements are installed automatically.
+In the fully local scripted setup, these requirements are installed automatically.
 
 Project Structure
 --------------------
@@ -65,9 +67,11 @@ Quick start
 Scripted
 ^^^^^^^^
 
-If you want to get started as quickly as possible, run the install script. It will install requirements,
-set up the tutorial data for assets and csaf documents.
-Be aware that this give the user root access and therefore should only use in a dedicated environment:
+If you want to get started as quickly as possible, run the install script. 
+It will install the requirements and set up the tutorial data for assets 
+and CSAF documents from the provided sample files.
+Be aware that the script grants root access and therefore should only be used
+in a dedicated environment:
 
 .. code-block:: bash
 
@@ -82,38 +86,40 @@ If you want to get familiar with the project, follow these steps to set up a loc
 
 1) Clone the repository:
 
-.. code-block:: bash
+  .. code-block:: bash
 
       git clone --recurse-submodules https://github.com/DINA-community/Matching-Agent.git
 
       cd Matching-Agent
+      uv sync --extra isduba_fetcher # If you plan to use the ISDuBA CSAF source (default plugin name `isduba_fetcher`)
+   
+  If you already have an existing clone, fetch newly added submodules (e.g. the NetBox plugin sources under ``dev/plugins/``) with:
 
-   .. note::
-      If you already have an existing clone, fetch newly added submodules (e.g. the
-      NetBox plugin sources under ``dev/plugins/``) with:
-
-.. code-block:: bash
+  .. code-block:: bash
 
          git submodule update --init --recursive
 
+  If you want to add the latest submodule provided by the command by ``git add <submodule>`` (see :ref:`update_submodules`).
+
 2) Create the Python environment and install dependencies
-    - Base package only:
 
-  .. code-block:: bash
+  - Base package only:
 
-      uv sync
+    .. code-block:: bash
+
+        uv sync
 
   - With all plugin extras in ``plugins/``:
 
-  .. code-block:: bash
+    .. code-block:: bash
 
-      uv sync --all-extras
+        uv sync --all-extras
 
   - With selected extras (repeat --extra for multiple):
 
-  .. code-block:: bash
+    .. code-block:: bash
 
-      uv sync --extra netbox_fetcher --extra isduba_fetcher --extra preprocessor-identity
+        uv sync --extra netbox_fetcher --extra isduba_fetcher --extra preprocessor-identity
 
   .. note::
       The ISDuBA CSAF source (``isduba_fetcher``) requires a Java runtime at build time. Ensure ``java`` is available on
@@ -124,146 +130,164 @@ If you want to get familiar with the project, follow these steps to set up a loc
 
 3) Configure plugins
 
-   Copy and adapt sample configuration files from ``assets/plugin_configs`` to enable data sources:
+   Copy and adjust the values to your environment in the sample configuration files from ``assets/plugin_configs`` to enable data sources. 
+   The configuration file can be named any way you like, but it must be a TOML file:
 
-   .. note::
-      Datasource plugins are expected to fetch valid source data. For CSAF sources, this means the
-      fetched CSAF documents must already be valid at the upstream source system.
-
-   .. note::
-      The configuration file can be named any way you like, but it must be a TOML file.
+   - The Netbox CSAF plugin needs to authenticate with the Matcher API.
+     Follow the instructions in the `Netbox CSAF Plugin README <https://github.com/DINA-community/CSAF-Netbox-Plugin>`.
+     When using the local setup, the plugin config is located at `\dev\configuration\plugins.py`.
 
    - NetBox fetcher (asset source):
 
-   - Copy: ``assets/plugin_configs/data_source/asset/sample/netbox.toml``
-     to a new file in ``assets/plugin_configs/data_source/asset/`` (e.g. ``netbox-local.toml``)
-   - Set ``url`` (e.g. http://netbox.localhost/) and ``api_token`` (see token from setup logs)
+     - Copy ``assets/plugin_configs/data_source/asset/sample/netbox.toml``
+       to a new file in ``assets/plugin_configs/data_source/asset/`` (e.g. ``netbox-local.toml``)
+     - Set ``url`` (e.g. http://netbox.localhost/) and ``api_token`` (see token from setup logs)
 
    - ISDuBA fetcher (CSAF source):
 
-   - Copy: ``assets/plugin_configs/data_source/csaf/sample/isduba.toml``
-     to a new file in ``assets/plugin_configs/data_source/csaf/`` (e.g. ``isduba-local.toml``)
-   - Set ``url`` (e.g. http://isduba.localhost/), ``username``/``password`` (default user/user), and
-     ``keycloak_url`` (e.g. http://keycloak.localhost/)
+     - Copy ``assets/plugin_configs/data_source/csaf/sample/isduba.toml``
+       to a new file in ``assets/plugin_configs/data_source/csaf/`` (e.g. ``isduba-local.toml``)
+     - Set ``url`` (e.g. http://isduba.localhost/), ``username``/``password`` (default user/user), and
+       ``keycloak_url`` (e.g. http://keycloak.localhost/)
+
+   - Set environment variables, modify the values as needed in the `.env` file
+     using `.env.example` as a template.
+
+   The detailed configuration for each component has moved to a dedicated section:
+     - :ref:`Asset Synchronizer configuration <config-assetsync>`
+     - :ref:`CSAF Synchronizer configuration <config-csafsync>`
+     - :ref:`Matcher configuration <config-matcher>`
 
 4) Start local supporting services and set source data
 
-    run docker compose
-
-    .. code-block:: bash
-
-        # Use externally installed NetBox/ISDuBA and only start a local database
-        docker compose -f dev/docker-compose-silab.yml up -d
-
-        # Or run a fully local stack (NetBox, ISDuBA, DB)
-        docker compose -f dev/docker-compose.yml up -d
-
-    When using the fully local development environment, the URLs and default credentials are as follows:
-
-    - NetBox UI: http://netbox.localhost/ (default: admin/admin)
-    - NetBox Keycloak instance: http://keycloak.localhost/
-    - ISDuBA UI: http://isduba.localhost/ (default: user/user)
-    - The NetBox API token is printed by the ``netbox-setup`` container logs. It can retrieve manually:
-      .. code-block:: bash
-
-        docker compose -f dev/docker-compose.yml logs netbox-setup
-      
-      Set the retrieved value in ``assets/plugin_configs/data_source/asset/netbox-local.toml`` for the
-      parameter ``api_token``.
-
-    Before starting the synchronizers, make sure to create some assets and CSAF documents in the NetBox and ISDuBA instances.
-    Here, the project includes a small set of sample data for testing and development purposes. You can load it into the local database with:
-
-    .. code-block:: bash
-
-        # Install CSAF documents from ./dev/test-cases/csaf_files
-        uv run python3 ./dev/isduba-set-sources.py 
-        uv run python3 ./dev/test-cases/load-test-data.py
-
-    Alternatively, some CSAF providers can be automatically configured:
-
-      .. code-block:: bash
-
-        uv run python3 ./dev/isduba-set-sources.py  --configure-sources
-
-      The default providers are small vendor providers to keep the data modest in size.
-
-      The sources are defined in ``dev/configuration/isduba-sources.json``, which is created from the
-      template ``dev/configuration/isduba-sources.example.json`` on first run.
-
-5) Set the default password for the matcher API user (admin/admin) in the local environment for API access:
+   Run docker compose:
 
    .. code-block:: bash
 
-      uv run csaf_matcher_cli user create -u admin
+       # Use externally installed NetBox/ISDuBA and only start a local database
+       docker compose -f dev/docker-compose-silab.yml up -d
+
+       # Or run a fully local stack (NetBox, ISDuBA, DB)
+       docker compose -f dev/docker-compose.yml up -d
+
+   When using the fully local development environment, the URLs and default credentials are as follows:
+
+   - NetBox UI: http://netbox.localhost/ (default: admin/admin)
+   - NetBox Keycloak instance: http://keycloak.localhost/
+   - ISDuBA UI: http://isduba.localhost/ (default: user/user)
+
+   The NetBox API token is printed by the ``netbox-setup`` container logs.
+   This information is needed for the configuration of the NetBox plugin.
+   It can be retrieved manually:
+
+   .. code-block:: bash
+
+       docker compose -f dev/docker-compose.yml logs netbox-setup
+
+   Set the retrieved value in ``assets/plugin_configs/data_source/asset/netbox-local.toml``
+   for the parameter ``api_token``.
+
+   Before starting the synchronizers, make sure the NetBox and ISDuBA instances contain assets
+   and CSAF documents (`more information about ISDuBA as a source <https://github.com/ISDuBA/ISDuBA/blob/main/docs/README.md>`).
+   You can create them manually or use the sample data included in the project:
+
+   .. code-block:: bash
+
+       # Install CSAF documents from ./dev/test-cases/csaf_files
+       uv run python3 ./dev/isduba-set-sources.py
+
+       # Load sample assets into the local database
+       uv run python3 ./dev/test-cases/load-test-data.py
+
+   Alternatively, some CSAF providers can be configured automatically:
+
+   .. code-block:: bash
+
+       uv run python3 ./dev/isduba-set-sources.py --configure-sources
+
+   The default providers are small vendor providers to keep the data modest in size.
+
+   The sources are defined in ``dev/configuration/isduba-sources.json``, which is created from the
+   template ``dev/configuration/isduba-sources.example.json`` on first run.
 
    .. note::
-      For interactive use, do not pass passwords via ``-p/--password``. The CLI will securely prompt
-      for the password. Reserve ``-p`` only for non-interactive environments (e.g., CI) and source
-      secrets from a secure provider.
-
-6) Changing submodules (optional)
-
-    The NetBox plugins ``csaf`` and ``d3c`` are included as git submodules at ``dev/plugins/csaf`` and ``dev/plugins/d3c``.
-    The directories are bind-mounted into the containers ``netbox`` and ``netbox-worker`` and installed in editable mode.
-    After making changes to the backend code of netbox modules, either restart the affected containers:
-
-    .. code-block:: bash
-
-        docker compose -f dev/docker-compose.yml restart netbox netbox-worker
-
-    Or, for faster feedback, you can reload only the NetBox application:
-
-    .. code-block:: bash
-
-        ./dev/netbox-reload-plugins.sh
-
-    However, this only covers the ``netbox`` service itself, not ``netbox-worker``.
-
-    Changes to frontend code (HTML, JS, CSSS) don't need a restart and only a reload in the browser.
-
-NetBox CSAF Plugin configuration
---------------------------------
-
-The NetBox CSAF plugin needs to authenticate with the Matcher API.
-Follow the instructions in the
-`Netbox CSAF Plugin README <https://github.com/DINA-community/CSAF-Netbox-Plugin>`_.
-
-When using the local setup, the plugin config is located at ``dev/configuration/plugins.py``.
+      Data source plugins are expected to fetch valid source data. For CSAF sources, this means the
+      fetched CSAF documents must already be valid at the upstream source system.
 
 .. _running-services:
 
-Running the services
---------------------
-This project provides three long-running components. Each reads its TOML config from ``assets/config.toml`` and
-serves a small HTTP API for status and interaction.
+5)  Running the services
 
-- Asset Synchronizer (assetsync)
-  - Default API: http://localhost:8992
+    This project provides three long-running components. All three components read their configuration
+    from the shared ``assets/config.toml`` file and serve a small HTTP API for status and interaction.
+    The synchronizer components (Asset/CSAF) and the Matcher expose a small 
+    FastAPI HTTP API that uses OAuth2 Password flow to issue short‑lived JWT 
+    bearer tokens.
 
-- CSAF Synchronizer (csafsync)
-  - Default API: http://localhost:8991
+    - Asset Synchronizer (assetsync)
+      - Default API: http://localhost:8992
 
-- Matcher
-  - Default API: http://localhost:8998
+    - CSAF Synchronizer (csafsync)
+      - Default API: http://localhost:8991
 
-Run them with uv (using console scripts defined in pyproject):
+    - Matcher
+      - Default API: http://localhost:8998
 
-.. code-block:: bash
+    Run them with uv (using console scripts defined in pyproject):
 
-   # Asset sync
-   uv run assetsync
+    .. code-block:: bash
 
-   # CSAF sync
-   uv run csafsync
+            # Asset sync
+            uv run assetsync
 
-   # Matcher
-   uv run csaf_matcher
+            # CSAF sync
+            uv run csafsync
 
-Visit the OpenAPI docs at ``http://<host>:<port>/docs`` for each service.
+            # Matcher
+            uv run csaf_matcher
+
+
+    Visit the OpenAPI docs at ``http://<host>:<port>/docs`` for each service.
+
+    
+    Set the default password for the matcher API user (admin/admin) in the local environment for API access:
+
+      .. code-block:: bash
+
+          uv run csaf_matcher_cli user create -u admin
+      
+
+
+      .. note::
+          For interactive use, do not pass passwords via ``-p/--password``. The CLI will securely prompt
+          for the password. Reserve ``-p`` only for non-interactive environments (e.g., CI) and source
+          secrets from a secure provider.
+
 
 Developer workflow
 ------------------
+
+Changing plugin source code (optional)
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+   The NetBox plugins ``csaf`` and ``d3c`` are included as git submodules at ``dev/plugins/csaf`` and ``dev/plugins/d3c``.
+   The directories are bind-mounted into the containers ``netbox`` and ``netbox-worker`` and installed in editable mode.
+   After making changes to the backend code of the NetBox modules, either restart the affected containers:
+
+   .. code-block:: bash
+
+       docker compose -f dev/docker-compose.yml restart netbox netbox-worker
+
+   Or, for faster feedback, you can reload only the NetBox application:
+
+   .. code-block:: bash
+
+       ./dev/netbox-reload-plugins.sh
+
+   However, this only covers the ``netbox`` service itself, not ``netbox-worker``.
+
+   Changes to frontend code (HTML, JS, CSS) do not require a restart; a reload in the browser is sufficient.
+
 - Linting
 
   .. code-block:: bash
@@ -282,100 +306,6 @@ Developer workflow
 
      uv run pre-commit install
      uv run pre-commit run --all-files
-
-Configuration references
-------------------------
-The detailed configuration for each component has moved to a dedicated section:
-
-- :ref:`Asset Synchronizer configuration <config-assetsync>`
-- :ref:`CSAF Synchronizer configuration <config-csafsync>`
-- :ref:`Matcher configuration <config-matcher>`
-
-See that page for example TOML files and parameter descriptions.
-
-Running Tests
--------------
-
-The Matching Agent project contains tests in several locations:
-
-- ``tests/`` — core unit and integration tests
-- ``plugins/asset_source/<plugin>/tests/`` — tests for asset-source plugins
-- ``plugins/preprocessing/<plugin>/tests/`` — tests for preprocessing plugins
-
-Running all tests
-^^^^^^^^^^^^^^^^^
-
-To run the full test suite:
-
-.. code-block:: bash
-
-    uv run pytest -v -s
-
-
-Running a single test or file
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-You can execute an individual test file by passing its path:
-
-.. code-block:: bash
-
-    uv run pytest -v -s <path-to-test>
-
-Example:
-
-.. code-block:: bash
-
-    uv run pytest -v -s tests/matcher/test_matching.py
-
-
-Plugin-specific tests
-^^^^^^^^^^^^^^^^^^^^^
-
-Plugin tests are included automatically when the corresponding plugin is installed
-(e.g. via ``uv sync --extra <plugin>``).
-If a plugin is not installed, its tests will be skipped.
-
-Integration tests
-^^^^^^^^^^^^^^^^^
-
-ISDuBA
-~~~~~~
-
-The integration tests require services to be running in the background and are not executed by default.
-They are marked with ``integration``. To run them:
-
-.. code-block:: bash
-
-    ./dev/start-local-env.sh
-    uv run python3 ./dev/isduba-set-sources.py
-    uv run pytest -m integration
-
-They have these requirements and fail if these are not met:
-
-These tests are included in the CI workflow ``.github/workflows/integration.yml``.
-
-NetBox
-~~~~~~
-
-NetBox integration tests (``plugins/asset_source/netbox/tests/``) start their own NetBox with Docker Compose.
-
-Testing with Coverage
-^^^^^^^^^^^^^^^^^^^^^
-
-To run tests with coverage reporting using ``pytest-cov``:
-
-.. code-block:: bash
-
-    uv run pytest --cov=dina --cov-report=html --cov-report=term
-
-This generates an HTML coverage report in ``htmlcov/`` and prints a summary to the terminal.
-
-**TL;DR**: Use ``--cov=<package>`` to measure coverage, and ``--cov-report=html`` or ``--cov-report=term`` to generate reports.
-
-For more information:
-
-- pytest documentation: https://docs.pytest.org/
-- pytest-cov documentation: https://pytest-cov.readthedocs.io/
 
 Production setup
 ----------------

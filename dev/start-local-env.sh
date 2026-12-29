@@ -81,6 +81,7 @@ need_dep() {
 		dirname=$(dirname -- "${BASH_SOURCE[0]}")
 		SCRIPT_DIR="$(cd -- "$dirname" >/dev/null 2>&1 && pwd)"
 		# shellcheck source=dev/scripts-install/install_depsetup.sh
+		# shellcheck disable=SC1091
 		source "${SCRIPT_DIR}/scripts-install/install_depsetup.sh"
 		advise
 		if check_response "Do you want to check for missing dependencies and install them? [Y/n] " "Y"; then

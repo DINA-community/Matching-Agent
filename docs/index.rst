@@ -16,6 +16,7 @@ Contents
    authentication
    api
    matcher-cli
+   tests
    cachedb
    matching-agent
    production-setup

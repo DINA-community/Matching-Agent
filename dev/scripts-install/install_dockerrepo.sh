@@ -12,7 +12,9 @@ fi
 
 echo "[DOCKER] Installing Docker repository..."
 
+# shellcheck disable=SC1091
 DISTRO="$(. /etc/os-release && echo "${ID:-}")"
+# shellcheck disable=SC1091
 CODENAME=$(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}")
 
 case "$DISTRO" in

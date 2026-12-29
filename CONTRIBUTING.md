@@ -4,14 +4,14 @@ Before you contribute to this project, make sure to set up the git pre-commit ho
 
 ## Setting up git pre-commit hooks
 
-Before commiting anything, make sure you have set up your git pre-commit hooks correctly.
+Before committing anything, make sure you have set up your git pre-commit hooks correctly.
 To do so, simply run the following:
 
 ```shell
 uv run pre-commit install
 ```
 
-To manually run the pre-commit hooks (in case you want to check without commiting), run the following:
+To manually run the pre-commit hooks (in case you want to check without committing), run the following:
 
 ```shell
 uv run pre-commit run --all-files

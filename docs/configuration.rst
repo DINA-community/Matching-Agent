@@ -7,8 +7,8 @@ Configuration
 
 This section describes all configuration files used by the Matching Agent components and their plugins.
 All components (Asset Synchronizer, CSAF Synchronizer, and Matcher) share the main service configuration file
-``assets/config.toml`` (or ``docker/assets/config.toml`` in container images), but additional files and
-environment variables are also used.
+``assets/config.toml`` (or ``docker/assets/config.toml`` in container images).
+However, additional files and environment variables are also used.
 
 .. _config-assetsync:
 
@@ -27,7 +27,7 @@ them in the cache database. It uses the ``[Assetsync]`` section in ``assets/conf
    password = "secret"
 
    [Assetsync.Synchronizer]
-   # Interval-based scheduling (mutually exclusive with fixed_time_of_day)
+   # Interval-based scheduling in seconds (mutually exclusive with fixed_time_of_day)
    sync_interval = 3600
    # OR: Fixed time of day scheduling (mutually exclusive with sync_interval)
    # fixed_time_of_day = "03:00"  # Format: "HH:MM" in 24-hour format
@@ -110,7 +110,7 @@ stores them in the cache database. It uses the ``[Csafsync]`` section in ``asset
 .. code-block:: toml
 
    [Csafsync.Synchronizer]
-   # Interval-based scheduling (mutually exclusive with fixed_time_of_day)
+   # Interval-based scheduling in seconds (mutually exclusive with fixed_time_of_day)
    sync_interval = 3600
    # OR: Fixed time of day scheduling (mutually exclusive with sync_interval)
    # fixed_time_of_day = "03:00"  # Format: "HH:MM" in 24-hour format
@@ -156,7 +156,7 @@ It uses the ``[Matcher]`` section in ``assets/config.toml``.
 .. code-block:: toml
 
    [Matcher]
-   # Interval-based scheduling (mutually exclusive with fixed_time_of_day)
+   # Interval-based scheduling in seconds (mutually exclusive with fixed_time_of_day)
    sync_interval = 60
    # OR: Fixed time of day scheduling (mutually exclusive with sync_interval)
    # fixed_time_of_day = "02:30"  # Format: "HH:MM" in 24-hour format

@@ -79,6 +79,8 @@ In other setups make sure the ISDuBA document URLs and ``keycloak_url`` are reac
 
 All errors of the background job are printed to the ``netbox-worker`` docker container log.
 
+.. _update_submodules:
+
 Update Submodules
 ------------------
 

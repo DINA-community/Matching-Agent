@@ -172,7 +172,7 @@ sufficiently frequent in the available data. Therefore, the matching mainly cons
 - ``sbom_urls``
 
 Preprocessing
---------------
+-------------
 This section describes the normalization and cleaning of asset and CSAF data to ensure consistent and comparable matching results. 
 First, the fields are categorized based on whether the order of their content is relevant during processing.
 
@@ -189,7 +189,7 @@ Fields by order relevance:
 2. **Order does not matter**: name (software_name, hardware_name), manufacturer_name, device_family
 
 Normalization of version information
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 In the next step, the contents of the order-relevant fields were analyzed in more detail. In particular for version values, 
 it became apparent that different versioning schemes occur in the data. Examples include operator-based expressions 
@@ -592,8 +592,8 @@ For fields where the order of content does not matter (e.g., ``name``, ``manufac
 - **Tokenization** (splitting by the separator)
 - **Three heuristics** to compute a similarity score
 
-Example: 
-^^^^^^^^^
+Example
+^^^^^^^
 
 Inputs (normalized)::
 
@@ -608,7 +608,7 @@ Tokenization and sorting (``ignore_order = True``)::
 Since two token lists are compared, the algorithm typically uses the shorter list as the reference to find robust pairings.
 
 Heuristic 1: Token similarity (Levenshtein)
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 For each token in the shorter list, the best match in the other list is selected. A match is only considered if the Levenshtein distance ``d`` is less than or equal to a threshold (here: ``max_distance = 2``). The token score is defined as:
 
@@ -625,7 +625,7 @@ For each token, the maximum score over all pairings is taken. The overall token 
 In the example, both ``"nginx"`` and ``"proxy"`` have perfect matches, resulting in ``token_score = 1.0``.
 
 Heuristic 2: n-gram similarity (1-gram / 2-gram / 3-gram)
-^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 As a second heuristic, an n-gram approach is applied (up to 3-grams). Tokens are combined into sequences of length 1, 2, and 3 and compared analogously to Heuristic 1.
 
@@ -741,7 +741,7 @@ The final classification is determined using a threshold-based decision tree tha
 adapted.
 
 Thresholds
-^^^^^^^^^^^
+^^^^^^^^^^
 
 - ``vendor_threshold`` = 50
 - ``product_family_threshold`` = 5
