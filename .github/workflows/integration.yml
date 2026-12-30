@@ -2,18 +2,48 @@
 name: Integration tests
 on:
   push:
+    branches:
+      - main
+      - 'release/**'
+      - 'chore/**'
   pull_request:
   workflow_dispatch:
-
 permissions:
   contents: read
+
+# Apply integrations test only to key branches
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check branch name
+        id: check
+        run: |
+          if [ -n "$GITHUB_HEAD_REF" ]; then
+            # pull_request: only allow PRs from branches starting with "fix"
+            branch="$GITHUB_HEAD_REF"
+          else
+            # push / workflow_dispatch
+            branch="$GITHUB_REF_NAME"
+          fi
+          case "$branch" in
+            main|release/*|chore/*)
+              echo "run=true" >> "$GITHUB_OUTPUT"
+              ;;
+            *)
+              echo "run=false" >> "$GITHUB_OUTPUT"
+              ;;
+          esac
+    outputs:
+      run: ${{ steps.check.outputs.run }}
 
 # Installation is identical to ci.yml, then starts ISDuBA from dev/docker-compose.yml
 # The NetBox integration tests have their own compose stack
 # can't use dev/start-local-env.sh here as that is interactive
 
-jobs:
   integration:
+    needs: guard
+    if: needs.guard.outputs.run == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6

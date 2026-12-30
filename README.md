@@ -1,7 +1,7 @@
 # Matching-Agent
 
 This repository contains a shared infrastructure for synchronizer daemons that fetch, transform, and store data in a
-PostgreSQL database as well as a csaf-asset matching daemon.
+PostgreSQL database as well as a CSAF-asset matching daemon.
 It includes two concrete implementations:
 
 1. **Asset Synchronizer (`assetsync`)**: Fetches and processes asset data.
