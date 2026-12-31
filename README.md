@@ -1,46 +1,56 @@
 # Matching-Agent
 
-This repository contains a shared infrastructure for synchronizer daemons that fetch, transform, and store data in a
-PostgreSQL database as well as a CSAF-asset matching daemon.
-It includes two concrete implementations:
+Matching-Agent is a framework for matching assets against security advisories published in the Common Security Advisory Framework (CSAF) format.
 
-1. **Asset Synchronizer (`assetsync`)**: Fetches and processes asset data.
-2. **CSAF Synchronizer (`csafsync`)**: Fetches and processes CSAF (Common Security Advisory Framework) data.
+The repository provides shared infrastructure for synchronizer daemons that fetch, transform, and store data in a PostgreSQL database. It includes two synchronizer implementations:
 
-Furthermore, it includes the matcher implementation that uses the data from the synchronizers to match assets.
-The matches can be retrieved via a REST API, and alternatively, a hook can be set up to be notified of new matches (WIP).
+- **Asset Synchronizer (`assetsync`):** Fetches, processes, and stores asset data.
+- **CSAF Synchronizer (`csafsync`):** Fetches, processes, and stores CSAF security advisories.
 
-## Open Feature Matrix
+The matching daemon (`matcher`) uses the synchronized data to identify assets potentially affected by vulnerabilities described in CSAF advisories.
 
-| Feature                | Milestone | Notes                                                                        |
-|------------------------|---------- |------------------------------------------------------------------------------|
-| Useable Matching       | algorithm | A reliable matching algorithm that properly assigns match probabilities.     |
-| REST API               | backlog   | Groundwork has been done. Need to specify API                                |
-| Webhook Notifications  | backlog   | Notification system being developed                                          |
-| Vulnerability Handling | workflow  | The workflow has to be more intuitive and correct                            |
-| Production side        | production| Installation in productive environment                                       |
+A REST API for retrieving matching results and a webhook notification system for reporting new matches are under development.
+
+## Development Roadmap
+
+| Feature | Milestone | Description |
+| --- | --- | --- |
+| Matching Algorithm | `algorithm` | Develop a reliable matching algorithm that assigns meaningful confidence scores to matches. |
+| REST API | `backlog` | Finalize the API specification and extend the existing implementation. |
+| Webhook Notifications | `backlog` | Implement webhook notifications for newly identified matches. |
+| Vulnerability Handling | `workflow` | Improve the correctness, consistency, and usability of the vulnerability management workflow. |
+| Production Deployment | `production` | Prepare and deploy Matching-Agent in a production environment. |
 
 ## Project Structure
 
 - `src/dina/synchronizer/`: Shared infrastructure for synchronizer daemons.
 - `src/dina/assetsync/`: Asset Synchronizer implementation.
 - `src/dina/csafsync/`: CSAF Synchronizer implementation.
-- `src/dina/matcher/`: Main package.
-- `plugins/`: Plugin implementations for extending functionality.
+- `src/dina/matcher/`: CSAF-to-asset matching implementation.
+- `plugins/`: Plugin implementations for extending the functionality of Matching-Agent.
 
-For more details about the synchronizer infrastructure, see the Synchronizer Infrastructure in docs.
+For further information about the shared synchronizer infrastructure, see the Synchronizer Infrastructure section of the documentation.
 
 ## Documentation
 
-Read the [documentation](https://dina-community.github.io/Matching-Agent/) online, or build it locally with
-`make docs` and open `docs/_build/html/index.html`.
+The project documentation is available [online](https://dina-community.github.io/Matching-Agent/).
+
+Alternatively, build the documentation locally:
+
+```bash
+make docs
+```
+
+Open `docs/_build/html/index.html` in your browser to view the generated documentation.
 
 ## Getting Started
 
-The [Getting Started guide](https://dina-community.github.io/Matching-Agent/getting-started.html) are intended
-for setting up a development environment on Ubuntu.
-For other distributions or operating systems, you may need to adjust the instructions accordingly.
+The [Getting Started Guide](https://dina-community.github.io/Matching-Agent/getting-started.html) describes how to set up a development environment on Ubuntu.
+
+When using other Linux distributions or operating systems, the installation and configuration instructions may need to be adapted accordingly.
 
 ## Contributing
 
-If you want to contribute to the project, please read the [Contributing Guide](CONTRIBUTING.md).
+Contributions to Matching-Agent are welcome.
+
+Before contributing, please read the [Contributing Guide](CONTRIBUTING.md) for information about the contribution process and development guidelines.

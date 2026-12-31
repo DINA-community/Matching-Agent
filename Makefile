@@ -8,7 +8,7 @@ SPHINXBUILD   = uv run --group dev sphinx-build
 SOURCEDIR     = ./docs
 BUILDDIR      = ./docs/_build
 
-.PHONY: help clean docs
+.PHONY: help clean docs submodules-dev
 
 help:
 	@$(SPHINXBUILD) -M help "$(SOURCEDIR)" "$(BUILDDIR)" $(SPHINXOPTS)
@@ -18,4 +18,8 @@ clean:
 	rm -rf "$(SOURCEDIR)/_autosummary"
 
 docs:
-	@$(SPHINXBUILD) -M html "$(SOURCEDIR)" "$(BUILDDIR)" $(SPHINXOPTS)
+	@JWT_SECRET_KEY="$$(openssl rand -hex 32)" $(SPHINXBUILD) -b html $(SOURCEDIR) $(BUILDDIR)/html
+
+
+submodules-dev:
+	@python3 scripts/sync_submodules.py

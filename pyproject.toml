@@ -70,6 +70,8 @@ dina-plugins-datasource-sample = { workspace = true }
 dina-plugins-preprocessing-identity = { workspace = true }
 dina-plugins-preprocessing-default = { workspace = true }
 
+
+
 [tool.ruff]
 exclude = [
     "plugins/asset_source/netbox/src/dina/plugins/datasource/netbox/api_client",
@@ -148,3 +150,9 @@ dev = [
     "sphinxcontrib-programoutput",
     "testcontainers>=4.8.2",
 ]
+[tool.matcher.dev.submodules]
+"dev/plugins/csaf" = { tag = "v1.0.0-rc2" }
+"dev/plugins/d3c" = { tag = "v1.0.0-beta.1" }
+"dev/netbox" = { tag = "5.1.2" }
+"dev/isduba" = { tag = "v0.17.0" }
+
